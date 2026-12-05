@@ -616,38 +616,53 @@ function offersSection(){
   return w;
 }
 startOfferTimer();setInterval(ofCountdown,30000);
+const ofEd=new Set();
 function offersEditor(){
   const L=S.cfg.offerCards||[];
   const upd=(id,fn)=>{const c=(S.cfg.offerCards||[]).find(x=>x.id===id);if(c){fn(c);save();render()}};
   const fld=(c,key,label,ph)=>[h('label',{},label),h('input',{value:c[key]||'',placeholder:ph,onchange:e=>upd(c.id,x=>{x[key]=e.target.value.trim()})})];
-  const one=(c,i)=>{
-    const cs=h('select',{onchange:e=>upd(c.id,x=>{x.color=e.target.value})},h('option',{value:''},'Automatic'),OCN.map((n,k)=>h('option',{value:String(k)},n)));
-    cs.value=c.color==null?'':String(c.color);
-    const bv=h('input',{type:'checkbox',style:'width:auto',onchange:e=>upd(c.id,x=>{x.best=e.target.checked})});bv.checked=!!c.best;
-    const mv=d=>{const a=(S.cfg.offerCards||[]).slice(),j=a.findIndex(x=>x.id===c.id),k=j+d;if(j<0||k<0||k>=a.length)return;[a[j],a[k]]=[a[k],a[j]];S.cfg.offerCards=a;save();render()};
-    return dtl('of:'+c.id,(i+1)+'. '+(c.label||'Box')+(c.price?' \u00b7 '+ofP(c.price):''),
-      fld(c,'label','Small heading, e.g. SHIRTS','e.g. SHIRTS'),
-      fld(c,'big','Text above the price, e.g. 3 FOR','e.g. 3 FOR'),
-      fld(c,'price','Price, e.g. 999','e.g. 999'),
-      fld(c,'save','Small line, e.g. Save \u20b9198','e.g. Save \u20b9198'),
-      fld(c,'desc','Banner description (optional)','e.g. Pick any 3 shirt models'),
-      h('label',{},'Photo on the big banner'),(()=>{const ps=h('select',{onchange:e=>upd(c.id,x=>{x.photo=e.target.value})},h('option',{value:''},'Automatic (match the small heading)'),cats().map(k=>h('option',{value:k},'Photos from '+k)),h('option',{value:'-'},'No photo'));ps.value=c.photo||'';return ps})(),
-      h('label',{},'Colour (small card on the strip)'),cs,
-      h('label',{style:'display:flex;align-items:center;gap:8px;margin-top:8px'},bv,'Show BEST VALUE badge'),
-      h('div',{class:'row'},h('button',{class:'btn o s',onclick:()=>mv(-1)},'Move earlier'),h('button',{class:'btn o s',onclick:()=>mv(1)},'Move later'),h('button',{class:'btn o s',onclick:()=>{if(!confirm('Delete this box?'))return;S.cfg.offerCards=(S.cfg.offerCards||[]).filter(x=>x.id!==c.id);save();render()}},'Delete')));
-  };
-  const sp=h('input',{type:'range',min:'1',max:'10',value:String(S.cfg.offerSpeed||5),style:'width:100%',onchange:e=>{S.cfg.offerSpeed=Number(e.target.value);save();render()}});
+  const sel=c=>{const ps=h('select',{onchange:e=>upd(c.id,x=>{x.photo=e.target.value})},h('option',{value:''},'Automatic (match the small heading)'),h('option',{value:'-'},'All products'),cats().map(k=>h('option',{value:k},k)));ps.value=c.photo||'';return ps};
+  const del=c=>{if(!confirm('Delete this offer?'))return;S.cfg.offerCards=(S.cfg.offerCards||[]).filter(x=>x.id!==c.id);ofEd.delete(c.id);save();render()};
+  const mv=(c,d)=>{const a=(S.cfg.offerCards||[]).slice(),j=a.findIndex(x=>x.id===c.id),k=j+d;if(j<1||k<1||k>=a.length)return;[a[j],a[k]]=[a[k],a[j]];S.cfg.offerCards=a;save();render()};
+  const addOffer=()=>{const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),label:'',big:'',price:'',save:'',photo:'',best:false};S.cfg.offerCards=[...(S.cfg.offerCards||[]),o];if(L.length)ofEd.add(o.id);chOpen.add('of:main');save();render()};
   const en=h('input',{type:'datetime-local',value:S.cfg.offerEnds||'',onchange:e=>{S.cfg.offerEnds=e.target.value;save();render()}});
-  const nf=['label','big','price','save','desc'],nph=['Small heading, e.g. SHIRTS','Text above price, e.g. 3 FOR','Price, e.g. 999','Small line, e.g. Save \u20b9198','Banner description (optional)'];
-  const ni=nf.map((k,j)=>h('input',{placeholder:nph[j]}));
-  return dtl('of:main','Offer boxes on home page ('+L.length+')',
-    h('p',{class:'mu',style:'font-size:12px'},'Boxes show in this order and keep moving in a loop. Nothing shows until you add a box.'),
-    h('label',{},'Strip speed (1 = slow, 10 = fast)'),sp,
+  const fields=c=>[
+    fld(c,'label','Small heading','e.g. COMBO OFFER'),
+    fld(c,'big','Text above the price','e.g. 1 Shirt + 1 Jeans + 1 T-shirt'),
+    fld(c,'price','Price','e.g. 999'),
+    fld(c,'save','Small line (optional)','e.g. Save \u20b9300'),
+    h('label',{},'Pick now button opens'),sel(c)];
+  const rows=[];
+  const rest=L.slice(1);
+  for(let i=0;i<rest.length;i+=2){
+    rows.push(h('div',{style:'font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--mu);margin:14px 0 4px'},'PAGE '+(2+i/2)));
+    rest.slice(i,i+2).forEach(c=>{
+      const open=ofEd.has(c.id);
+      const bv=h('input',{type:'checkbox',style:'width:auto',onchange:e=>upd(c.id,x=>{x.best=e.target.checked})});bv.checked=!!c.best;
+      rows.push(h('div',{style:'border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--card)'},
+        h('div',{style:'font-weight:700'},(c.label||'New offer')+(c.big?' \u00b7 '+c.big:'')),
+        h('div',{class:'mu',style:'font-size:12px;margin:2px 0 8px'},[c.price?ofP(c.price):'',c.save||'',c.best?'BEST VALUE':''].filter(Boolean).join(' \u00b7 ')||'Empty'),
+        h('div',{class:'row'},
+          h('button',{class:'btn o s',onclick:()=>{open?ofEd.delete(c.id):ofEd.add(c.id);render()}},open?'Close':'Edit'),
+          h('button',{class:'btn o s','aria-label':'Move earlier',onclick:()=>mv(c,-1)},'\u2191'),
+          h('button',{class:'btn o s','aria-label':'Move later',onclick:()=>mv(c,1)},'\u2193'),
+          h('button',{class:'btn o s','aria-label':'Delete',onclick:()=>del(c)},'\u2715')),
+        open?h('div',{style:'margin-top:8px'},fields(c),h('label',{style:'display:flex;align-items:center;gap:8px;margin-top:8px'},bv,'Show BEST VALUE tag')):''));
+    });
+  }
+  const main=L[0];
+  return dtl('of:main','Offers on home page ('+L.length+')',
     h('label',{},'Offer ends on (optional, shows a countdown)'),en,
     S.cfg.offerEnds?h('button',{class:'btn o s',onclick:()=>{S.cfg.offerEnds='';save();render()}},'Clear end date'):'',
-    L.map(one),
-    h('div',{class:'box',style:'margin-top:10px'},h('b',{},'Add a box'),ni,
-      h('div',{class:'row'},h('button',{class:'btn s',onclick:()=>{const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),color:'',best:false};nf.forEach((k,j)=>{o[k]=ni[j].value.trim()});if(!o.price&&!o.big){alert('Enter at least the price or the text above the price');return}S.cfg.offerCards=[...(S.cfg.offerCards||[]),o];chOpen.add('of:main');save();render()}},'Add box'))));
+    main?h('div',{class:'box',style:'margin-top:12px;border-color:var(--ac)'},
+      h('b',{style:'color:var(--ac)'},'MAIN OFFER'),
+      h('p',{class:'mu',style:'font-size:12px;margin:2px 0 6px'},'Shows first on the banner (page 1). Always stays.'),
+      fields(main),
+      h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn o s',onclick:()=>del(main)},'Delete main offer'))):
+      h('p',{class:'mu',style:'font-size:12px;margin-top:12px'},'No offers yet. Nothing shows on the home page until you add the main offer.'),
+    L.length?[h('div',{style:'margin-top:16px;font-weight:700'},'MORE OFFERS'),h('p',{class:'mu',style:'font-size:12px;margin:2px 0'},'Shown 2 on each page when the customer swipes.')]:'',
+    rows,
+    h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn s',onclick:addOffer},L.length?'+ Add offer':'+ Add main offer')));
 }
 
 chOpen.add('of:main');
