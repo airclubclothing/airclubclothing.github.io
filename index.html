@@ -715,7 +715,7 @@ function barPrice(){
 }
 let rv='pick';
 let adr={},adrStep='form',pop=null,shopStep='confirm',shopO=null;
-let payMode='cod';
+let payMode='online';
 function shopWaNum(){let n=String(S.cfg.wa||S.cfg.phone||'').replace(/\D/g,'');if(n.length===10)n='91'+n;return n}
 function payWaMsg(r){
   const b=r.bill||{},sp=S.cfg.showPrice&&b.total>0;
@@ -775,8 +775,8 @@ function addrBody(){
       h('div',{style:'display:flex;align-items:center;gap:10px'},h('span',{style:'width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid '+(on?'var(--ac)':'var(--mu)')},on?h('i',{style:'width:10px;height:10px;border-radius:50%;background:var(--ac)'}):''),h('b',{style:'flex:1;font-size:16px'},title),h('span',{style:'font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;'+tagStyle},tagTxt)),extra||'');
     return [h('h3',{style:'margin:16px 0 0'},'Delivery & payment'),
       deliveryBox(),
-      opt(payMode==='cod','Cash on Delivery','AVAILABLE','background:#ffd23f;color:#1c1b19',h('div',{class:'mu',style:'margin:6px 0 0 30px'},'Pay cash when your parcel reaches you.'),()=>{payMode='cod';review()}),
       opt(payMode==='online','Online Payment','AVAILABLE','background:#ffd23f;color:#1c1b19',h('div',{},h('div',{style:'display:flex;gap:6px;margin:8px 0 0 30px;flex-wrap:wrap'},['Google Pay','PhonePe','UPI'].map(x=>h('span',{style:'border:1px solid var(--bd);border-radius:8px;padding:2px 8px;font-size:13px;background:var(--card)'},x))),h('div',{class:'mu',style:'margin:6px 0 0 30px;font-size:13px'},'We will send a payment QR on WhatsApp.')),()=>{payMode='online';review()}),
+      opt(payMode==='cod','Cash on Delivery','AVAILABLE','background:#ffd23f;color:#1c1b19',h('div',{class:'mu',style:'margin:6px 0 0 30px'},'Pay cash when your parcel reaches you.'),()=>{payMode='cod';review()}),
       h('div',{class:'row',style:'flex-wrap:wrap'},
         h('button',{class:'btn o',onclick:()=>{adrStep='form';review();window.scrollTo(0,0)}},'Back'),
         h('button',{class:'btn',style:'flex:1',onclick:async e=>{
@@ -785,7 +785,7 @@ function addrBody(){
             if(!C)await identify(adr.name.trim(),mb(adr.phone),true);
             const t=k=>String(adr[k]||'').trim();
             const a={name:t('name'),phone:mb(adr.phone),phone2:t('phone2')?mb(adr.phone2):'',house:t('house'),street:t('street'),landmark:t('landmark'),city:t('city'),district:t('district'),state:t('state'),pin:dg(adr.pin)};
-            const onl=payMode==='online';send({addr:a,payment:onl?'Online':'COD'});if(onl&&pop)payWaOpen(pop);payMode='cod';
+            const onl=payMode==='online';send({addr:a,payment:onl?'Online':'COD'});if(onl&&pop)payWaOpen(pop);payMode='online';
             if(bt.isConnected){bt.disabled=false;bt.textContent=lbl}
           }catch(err){bt.disabled=false;bt.textContent=lbl;alert(err.message||err.code)}
         }},lbl))];
