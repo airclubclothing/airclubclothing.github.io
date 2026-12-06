@@ -396,6 +396,8 @@ function mine(){
     h('div',{class:'mu'},fmt(r.time)+(r.edited?' \u00b7 updated '+fmt(r.edited):'')),
     h('div',{class:'mu'},r.items.length+' styles'),(S.cfg.showPrice&&r.bill&&r.bill.total>0)?h('div',{class:'mu'},'Total ₹'+(r.bill.final||r.bill.total)+(r.bill.delivery?' (incl. delivery ₹'+r.bill.delivery+')':'')+(r.bill.disc>0?' (you saved ₹'+r.bill.disc+')':'')):'',
     r.payment==='COD'?h('div',{class:'mu'},'Payment: Cash on Delivery'):'',
+    r.payment==='Online'?h('div',{class:'mu'},'Payment: Online'+(r.paid?' \u00b7 Paid':' \u00b7 waiting for payment')):'',
+    (r.payment==='Online'&&!r.paid)?h('button',{class:'btn s',style:'margin:4px 0',onclick:()=>payWaOpen(r)},'Pay on WhatsApp'):'',
     r.track?h('div',{class:'mu'},'Delivery info: '+r.track):'',
     r.note?h('div',{class:'note'},'Your note: '+r.note):'',
     r.items.map(i=>{const p=S.products.find(x=>x.id===i.pid);return h('div',{class:'row',style:'border-top:1px solid var(--bd);padding-top:8px'},h('div',{style:'width:56px;flex:none'},ph(p||{code:i.code,img:i.t})),h('div',{},h('b',{},i.name||i.code),h('div',{class:'mu'},i.code+' \u00b7 Size '+i.size+((i.q||1)>1?' \u00b7 Qty '+i.q:'')+(S.cfg.showPrice&&!tiersOf(i.cat).length&&(i.price||(p&&p.price))?' \u00b7 \u20b9'+(i.price||p.price):''))))}),
@@ -713,6 +715,25 @@ function barPrice(){
 }
 let rv='pick';
 let adr={},adrStep='form',pop=null,shopStep='confirm',shopO=null;
+let payMode='cod';
+function shopWaNum(){let n=String(S.cfg.wa||S.cfg.phone||'').replace(/\D/g,'');if(n.length===10)n='91'+n;return n}
+function payWaMsg(r){
+  const b=r.bill||{},sp=S.cfg.showPrice&&b.total>0;
+  const L=(r.items||[]).map((i,k)=>{const p=S.products.find(x=>x.id===i.pid);const u=p?Number(unitPrice(p))||0:Number(i.price)||0;const q=i.q||1;return (k+1)+'. '+i.name+' ('+i.code+') - Size '+i.size+' - Qty '+q+(sp&&u?' - \u20b9'+(u*q):'')});
+  let t='Hi AIRCLUB CLOTHING, I want to pay online for my order ('+r.id+'):\n'+L.join('\n');
+  if(sp){const amt=b.final||b.total;t+='\n'+(b.disc>0?'\nOffer discount: -\u20b9'+b.disc:'')+'\nAmount: \u20b9'+b.total+(b.delivery?'\nDelivery charge: \u20b9'+b.delivery:'')+'\nTotal to pay: \u20b9'+amt+'\n\nPlease send the Google Pay QR for \u20b9'+amt+'.'}
+  else t+='\n\nPlease send the payment QR.';
+  return t;
+}
+function payWaOpen(r){const n=shopWaNum();if(!n){alert('Shop WhatsApp number is not set yet.');return}window.open('https://wa.me/'+n+'?text='+encodeURIComponent(payWaMsg(r)),'_blank')}
+function payBadge(r,btn){
+  if(r.payment!=='Online')return '';
+  const amt=(r.bill&&(r.bill.final||r.bill.total))||0;
+  return h('div',{style:'margin:6px 0'},
+    h('span',{style:'display:inline-block;padding:4px 10px;border-radius:10px;font-weight:800;font-size:13px;'+(r.paid?'background:#2e9e6b;color:#fff':'background:#ffd23f;color:#1c1b19')},r.paid?'PAID \u2713 \u00b7 \u20b9'+amt:'ONLINE PAYMENT \u00b7 \u20b9'+amt),
+    h('div',{class:'mu',style:'font-size:13px;margin-top:2px'},r.paid?'Payment received':'Waiting for payment'),
+    btn?h('button',{class:'btn s'+(r.paid?' o':''),style:'margin-top:4px',onclick:()=>{r.paid=!r.paid;save();render()}},r.paid?'Undo paid':'Mark paid'):'');
+}
 function codPopup(){
   const old=document.getElementById('codpop');if(old)old.remove();
   if(!pop)return;
@@ -722,16 +743,17 @@ function codPopup(){
   const ov=h('div',{id:'codpop',style:'position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center'},
     h('div',{style:'background:var(--card);color:var(--tx);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))'},
       h('div',{style:'width:54px;height:54px;border-radius:50%;background:var(--ac);color:var(--acx);font-size:30px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px'},'✓'),
-      h('h2',{style:'text-align:center;margin:0'},'Order confirmed!'),
+      h('h2',{style:'text-align:center;margin:0'},r.payment==='Online'?'Order placed!':'Order confirmed!'),
       h('p',{class:'mu',style:'text-align:center;margin:2px 0 0'},'Thank you, '+(r.name||'')+' · Order ID ',h('b',{},r.id)),
-      h('div',{style:'background:var(--bg);border:1px solid var(--ac);border-radius:10px;padding:9px 12px;margin-top:10px;font-size:14px;text-align:center'},h('b',{},'Payment: Cash on Delivery'),sp?h('div',{},'Please pay ',h('b',{},'₹'+amt),' when your parcel arrives'):h('div',{},'Please pay when your parcel arrives')),
+      h('div',{style:'background:var(--bg);border:1px solid var(--ac);border-radius:10px;padding:9px 12px;margin-top:10px;font-size:14px;text-align:center'},r.payment==='Online'?[h('b',{},'Payment: Online'),h('div',{},sp?'Tap Pay on WhatsApp to get the payment QR for ₹'+amt:'Tap Pay on WhatsApp to get the payment QR')]:[h('b',{},'Payment: Cash on Delivery'),sp?h('div',{},'Please pay ',h('b',{},'₹'+amt),' when your parcel arrives'):h('div',{},'Please pay when your parcel arrives')]),
       h('div',{class:'box',style:'margin-top:10px;padding:11px 13px'},
         row(n+(n>1?' pieces':' piece'),sp?'₹'+b.total:''),
         b.disc>0?row('Offer discount applied','− ₹'+b.disc,'color:var(--ac)'):'',
         b.delivery?row('Delivery','₹'+b.delivery):'',
         sp?h('div',{style:'display:flex;justify-content:space-between;border-top:1px solid var(--bd);margin-top:6px;padding-top:8px;font-weight:800;font-size:19px'},h('span',{},'Total to pay'),h('span',{style:'color:var(--bp)'},'₹'+amt)):''),
       h('div',{class:'box',style:'margin-top:8px;padding:10px 13px;font-size:14px'},h('span',{class:'mu'},'Deliver to'),h('div',{},addrLines(a).join(', ')+' - '+a.pin),h('div',{},'Ph: '+a.phone+(a.phone2?' / '+a.phone2:''))),
-      h('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:close},'OK')));
+      r.payment==='Online'?h('button',{class:'btn',style:'width:100%;margin-top:12px',onclick:()=>payWaOpen(r)},'Pay on WhatsApp'):'',
+      h('button',{class:(r.payment==='Online'?'btn o':'btn'),style:'width:100%;margin-top:12px',onclick:close},'OK')));
   document.body.append(ov);
 }
 const AF=[['name','Name *','e.g. Nikhil','name'],['house','House name or no. *','e.g. Rose Villa / 12/345','address-line1'],['street','Street *','e.g. MG Road','address-line2'],['landmark','Landmark *','e.g. Near bus stand, opposite SBI bank','off'],['city','City *','e.g. Kochi','address-level2'],['district','District *','e.g. Ernakulam','off'],['state','State *','e.g. Kerala','address-level1'],['pin','Pin code * (6 digit code of your post office)','e.g. Post office pin code, 682016','postal-code'],['phone','Mobile number 1 *','e.g. 9876543210','tel'],['phone2','Mobile number 2 (optional)','e.g. 9123456780','off']];
@@ -748,12 +770,13 @@ function addrBody(){
   }
   if(adrStep==='pay'){
     const b=calc(bl()),fin=b.total+(delCfg().on?delFor(bc()):0),amt=(S.cfg.showPrice&&b.total>0)?' · COD ₹'+fin:'';
-    const opt=(on,title,tagTxt,tagStyle,extra)=>h('div',{style:'border:'+(on?'2px solid var(--ac)':'1px solid var(--bd)')+';border-radius:14px;padding:12px;margin-top:10px;background:'+(on?'var(--card)':'var(--bg)')+';'+(on?'':'opacity:.6')},
+    const lbl=payMode==='online'?'Place order & pay on WhatsApp':'Place order'+amt;
+    const opt=(on,title,tagTxt,tagStyle,extra,click)=>h('div',{style:'border:'+(on?'2px solid var(--ac)':'1px solid var(--bd)')+';border-radius:14px;padding:12px;margin-top:10px;background:'+(on?'var(--card)':'var(--bg)')+';'+(on?'':'opacity:.6')+(click?';cursor:pointer':''),onclick:click},
       h('div',{style:'display:flex;align-items:center;gap:10px'},h('span',{style:'width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid '+(on?'var(--ac)':'var(--mu)')},on?h('i',{style:'width:10px;height:10px;border-radius:50%;background:var(--ac)'}):''),h('b',{style:'flex:1;font-size:16px'},title),h('span',{style:'font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;'+tagStyle},tagTxt)),extra||'');
     return [h('h3',{style:'margin:16px 0 0'},'Delivery & payment'),
       deliveryBox(),
-      opt(true,'Cash on Delivery','AVAILABLE','background:#ffd23f;color:#1c1b19',h('div',{class:'mu',style:'margin:6px 0 0 30px'},'Pay cash when your parcel reaches you.')),
-      opt(false,'Online Payment','COMING SOON','background:var(--bd);color:var(--mu)',h('div',{style:'display:flex;gap:6px;margin:8px 0 0 30px;flex-wrap:wrap'},['Google Pay','PhonePe','UPI'].map(x=>h('span',{style:'border:1px solid var(--bd);border-radius:8px;padding:2px 8px;font-size:13px;background:var(--card)'},x)))),
+      opt(payMode==='cod','Cash on Delivery','AVAILABLE','background:#ffd23f;color:#1c1b19',h('div',{class:'mu',style:'margin:6px 0 0 30px'},'Pay cash when your parcel reaches you.'),()=>{payMode='cod';review()}),
+      opt(payMode==='online','Online Payment','AVAILABLE','background:#ffd23f;color:#1c1b19',h('div',{},h('div',{style:'display:flex;gap:6px;margin:8px 0 0 30px;flex-wrap:wrap'},['Google Pay','PhonePe','UPI'].map(x=>h('span',{style:'border:1px solid var(--bd);border-radius:8px;padding:2px 8px;font-size:13px;background:var(--card)'},x))),h('div',{class:'mu',style:'margin:6px 0 0 30px;font-size:13px'},'We will send a payment QR on WhatsApp.')),()=>{payMode='online';review()}),
       h('div',{class:'row',style:'flex-wrap:wrap'},
         h('button',{class:'btn o',onclick:()=>{adrStep='form';review();window.scrollTo(0,0)}},'Back'),
         h('button',{class:'btn',style:'flex:1',onclick:async e=>{
@@ -762,10 +785,10 @@ function addrBody(){
             if(!C)await identify(adr.name.trim(),mb(adr.phone),true);
             const t=k=>String(adr[k]||'').trim();
             const a={name:t('name'),phone:mb(adr.phone),phone2:t('phone2')?mb(adr.phone2):'',house:t('house'),street:t('street'),landmark:t('landmark'),city:t('city'),district:t('district'),state:t('state'),pin:dg(adr.pin)};
-            send({addr:a,payment:'COD'});
-            if(bt.isConnected){bt.disabled=false;bt.textContent='Place order'+amt}
-          }catch(err){bt.disabled=false;bt.textContent='Place order'+amt;alert(err.message||err.code)}
-        }},'Place order'+amt))];
+            const onl=payMode==='online';send({addr:a,payment:onl?'Online':'COD'});if(onl&&pop)payWaOpen(pop);payMode='cod';
+            if(bt.isConnected){bt.disabled=false;bt.textContent=lbl}
+          }catch(err){bt.disabled=false;bt.textContent=lbl;alert(err.message||err.code)}
+        }},lbl))];
   }
   if(C&&adr._cid!==C.id){adr._cid=C.id;adr.name=C.name||'';adr.phone=String(C.phone||'').replace(/\D/g,'').slice(-10)}
   return [h('h3',{style:'margin:16px 0 0'},'Delivery address'),h('p',{class:'mu',style:'margin:2px 0 0'},'Fill your address to place this order.'),C?h('p',{class:'mu',style:'margin:2px 0 0;font-size:13px'},'Your name and mobile number are filled from your account. You can change them if needed.'):'',
@@ -844,7 +867,7 @@ function staff(){
 function wa(r){const n=r.phone.length===10?'91'+r.phone:r.phone,t=r.status==='Delivering'?'Hi '+r.name+', your order ('+r.id+') from AIRCLUB CLOTHING is out for delivery.'+(r.track?' Delivery info: '+r.track+'.':''):'Hi '+r.name+', your selected styles ('+r.id+') are '+(r.status==='Ready at shop'?'ready':'being kept ready')+' at AIRCLUB CLOTHING'+(S.cfg.addr?', '+S.cfg.addr:'')+'. '+(S.cfg.timing?'Timing: '+S.cfg.timing+'. ':'')+'Please visit us.';return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)}
 function orderMsgUrl(r){
   const n=r.phone.length===10?'91'+r.phone:r.phone,b=r.bill||{},tot=b.final||b.total||0,a=r.addr||{};
-  const paid=r.payment==='Prepaid'||r.paid===true;
+  const paid=r.payment==='Prepaid'||r.payment==='Online'||r.paid===true;
   const L=(r.items||[]).map((i,k)=>(k+1)+'. '+i.name+' ('+i.code+'), Size '+i.size+', Qty '+(i.q||1));
   const pay=paid?'Payment: Paid'+(tot>0?' \u20b9'+tot:''):(tot>0?'Pay on delivery: \u20b9'+tot:'Payment: Cash on Delivery');
   const t='Hi '+r.name+', this is AIRCLUB CLOTHING. Your order has been sent by India Post.\n\nOrder '+r.id+'\n'+L.join('\n')+'\n'+pay+(r.track?'\n\nTracking code: '+r.track+'\nTo see where your parcel has reached, open indiapost.gov.in, go to Track Consignment, and enter this tracking code.':'')+'\n\nDeliver to:\n'+addrLines(a).join(', ')+' - '+a.pin+'\n\nYour order will be delivered to your home within 2-3 days.';
@@ -870,6 +893,7 @@ function reqs(dn,sec){
     h('div',{class:'mu'},r.phone+' · '+new Date(r.time).toLocaleString()+' · '+r.items.length+' items'),
     r.addr?h('div',{class:'mu'},'Deliver to: '+addrLines(r.addr).join(', ')+' - '+r.addr.pin+(r.addr.phone2?' · Alt: '+r.addr.phone2:'')):'',
     r.payment==='COD'?h('div',{style:'display:inline-block;margin:6px 0;padding:4px 10px;border-radius:10px;background:#ffd23f;color:#1c1b19;font-weight:800;font-size:13px'},'COD · Collect ₹'+((r.bill&&(r.bill.final||r.bill.total))||0)+' on delivery'):'',
+    payBadge(r,true),
     r.note?h('div',{class:'note'},'Note: '+r.note):'',
     h('div',{class:'th'},r.items.map(i=>h('div',{},ph(S.products.find(p=>p.id===i.pid)||{code:i.code}),i.code+' / '+i.size+((i.q||1)>1?' x'+i.q:''),h('br'),i.loc||'',h('br'),h('button',{class:'btn s'+(i.sold?'':' o'),onclick:()=>soldToggle(r,i)},i.sold?'Sold ✓':'Mark sold')))),
     (r.bill&&r.bill.total>0?billStaff(r.bill):''),h('a',{class:'btn s',href:tel(r.phone)},'Call '+r.phone),' ',(r.addr&&r.addr.phone2)?[h('a',{class:'btn s o',href:tel(r.addr.phone2)},'Call alt '+r.addr.phone2),' ']:'',h('a',{class:'btn s o',href:wa(r),target:'_blank',rel:'noopener'},'WhatsApp customer'),h('input',{placeholder:'Delivery note / tracking number (optional)',value:r.track||'',onchange:e=>{r.track=e.target.value.trim();save()}}),h('div',{class:'row',style:'flex-wrap:wrap'},dn?(r.status==='Cancelled'?[h('span',{class:'mu'},'Cancelled order, stock returned')]:[h('button',{class:'btn s o',onclick:()=>{r.status='Ready at shop';save();render()}},'Move back to active')]):[...['New','Packing','Ready at shop','Delivering'].map(s=>h('button',{class:'btn s'+(r.status===s?'':' o'),onclick:()=>{r.status=s;r.shipped=(s==='Delivering');save();render()}},s==='Delivering'?'Send for delivery':s)),h('button',{class:'btn s',onclick:()=>{r.status='Collected';save();render()}},'Done \u2192 move to Completed'),h('button',{class:'btn s o',style:'color:#ff6b6b',onclick:()=>cancelOrder(r)},'Cancel order')]))));
@@ -1179,6 +1203,7 @@ function scanView(){
     return h('div',{class:'box'},
       h('b',{style:'font-size:17px'},r.name+' \u00b7 '+r.phone),h('div',{class:'mu'},'Order '+r.id+' \u00b7 Label '+scLid),
       r.payment==='COD'?h('div',{style:'display:inline-block;margin:6px 0;padding:3px 10px;border-radius:10px;background:#ffd23f;color:#1c1b19;font-weight:800;font-size:13px'},'COD \u00b7 Collect \u20b9'+((r.bill&&(r.bill.final||r.bill.total))||0)):'',
+      payBadge(r,false),
       r.addr?h('div',{class:'mu'},addrLines(r.addr).join(', ')+' - '+r.addr.pin):'',
       r.track?h('div',{class:'note',style:'margin-top:8px'},'A tracking code is already saved for this order ('+r.track+'). Scanning a new one will replace it.'):'',
       h('div',{class:'mu',style:'margin:10px 0 2px'},'Put each item in the packing cover, then tap its box. Stock is reduced when you tick.'),
