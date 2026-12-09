@@ -151,6 +151,9 @@ textarea{font:inherit;color:inherit;width:100%;padding:10px;margin-top:6px;borde
 .ppi{padding:14px 16px 24px}
 .ppbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .pp .btn:disabled{opacity:.45}
+#bk.cin{background:var(--ac);color:var(--acx);border-color:var(--ac);box-shadow:0 0 0 2px rgba(61,184,157,.35),0 0 16px 4px var(--ac)}
+#bk.pop{animation:cpop .45s ease}
+@keyframes cpop{0%{transform:scale(1)}40%{transform:scale(1.2)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -203,7 +206,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){unseen=0;
 function startListeners(user){
   unsubs.forEach(f=>f());unsubs=[];
   const re=()=>{const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;render()};
-  unsubs.push(onSnapshot(collection(db,'products'),x=>{S.products=x.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort((a,b)=>a.id<b.id?-1:1);snap.products={};S.products.forEach(p=>snap.products[p.id]=JSON.stringify(p));re()},e=>console.log(e)));
+  unsubs.push(onSnapshot(collection(db,'products'),x=>{S.products=x.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort(ordCmp);snap.products={};S.products.forEach(p=>snap.products[p.id]=JSON.stringify(p));re()},e=>console.log(e)));
   unsubs.push(onSnapshot(doc(db,'settings','main'),x=>{if(x.exists()){const d=x.data();if(d.catSizes)S.catSizes=d.catSizes;if(d.catMeasures)S.catMeasures=d.catMeasures;if(d.catChart)S.catChart=d.catChart;if(d.catCharts)S.catCharts=d.catCharts;if(d.catPrices)S.catPrices=d.catPrices;migrateCharts();if(d.cfg)Object.assign(S.cfg,d.cfg);snap.set=JSON.stringify([S.catSizes,S.cfg,S.catMeasures,S.catChart,S.catCharts,S.catPrices])}re()},e=>console.log(e)));
   if(staffOK)unsubs.push(onSnapshot(collection(db,'customers'),x=>{CU=x.docs.map(d=>d.data()).sort((a,b)=>(b.time||0)-(a.time||0));re()},e=>console.log(e)));
   if(staffOK)unsubs.push(onSnapshot(query(collection(db,'visits'),where('date','>=',ymd(new Date(Date.now()-92*864e5)))),x=>{VI=x.docs.map(d=>d.data());re()},e=>console.log(e)));
@@ -219,6 +222,7 @@ onAuthStateChanged(auth,async user=>{
   startListeners(user);ready=true;if(!staffOK)logVisit(user);render();
 });
 const root=document.getElementById('app');
+const ordCmp=(a,b)=>((a.ord??1e9)-(b.ord??1e9))||(a.id<b.id?-1:1);
 const cats=()=>[...new Set([...Object.keys(S.catSizes),...S.products.map(p=>p.cat)])];
 const img=p=>p&&p.img?{style:'background-image:url('+p.img+')'}:{};
 function cardPh(p){const e=ph(p);e.style.cursor='pointer';e.onclick=ev=>{ev.stopPropagation();openProduct(p)};return e}
@@ -278,9 +282,10 @@ function openProduct(p){
   document.addEventListener('keydown',esc);document.body.append(ov);
 }
 function ph(p){const e=h('div',Object.assign({class:'ph'},img(p)),p&&p.img?'':(p?p.code:'?'));if(p&&p.img&&p.id){e.style.cursor='zoom-in';e.onclick=ev=>{ev.stopPropagation();openZoom2(p)}}const n=p?photosOf(p).length:0;if(n>1)e.append(h('span',{class:'bd'},n+' photos'));return e}
+let lastBn=0;
 function render(){if(!ready){root.textContent='Loading…';return}
   if(C&&auth.currentUser&&!staffOK){const j=JSON.stringify(basket);if(j!==lastB){lastB=j;setDoc(doc(db,'customers',auth.currentUser.uid),{basket},{merge:true}).catch(()=>{})}}
-  document.getElementById('m2').style.display=(location.hash==='#staff'||staffOK)?'':'none';document.getElementById('bk').style.display=mode==='cust'?'':'none';document.getElementById('bn').textContent=bc();{const lg=!!C&&!staffOK,ab=document.getElementById('ac');document.getElementById('acw').style.display=mode==='cust'?'':'none';if(lg)ab.textContent=(C.name||'?').trim().charAt(0).toUpperCase();else ab.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-3px"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';document.getElementById('tip').style.display=(mode==='cust'&&!C&&!authView&&!tipOff)?'block':'none'}
+  document.getElementById('m2').style.display=(location.hash==='#staff'||staffOK)?'':'none';document.getElementById('bk').style.display=mode==='cust'?'':'none';document.getElementById('bn').textContent=bc();{const bk=document.getElementById('bk'),n=bc();bk.classList.toggle('cin',n>0);if(n>lastBn){bk.classList.remove('pop');void bk.offsetWidth;bk.classList.add('pop')}lastBn=n}{const lg=!!C&&!staffOK,ab=document.getElementById('ac');document.getElementById('acw').style.display=mode==='cust'?'':'none';if(lg)ab.textContent=(C.name||'?').trim().charAt(0).toUpperCase();else ab.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-3px"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';document.getElementById('tip').style.display=(mode==='cust'&&!C&&!authView&&!tipOff)?'block':'none'}
   root.replaceChildren(mode==='cust'?(authView?authPage():panel?mine():shop()):staff());
   if(need&&C&&mode==='cust'&&!authView){need=false;rv='pick';review();return}
   if(mode==='cust'&&pop&&!document.getElementById('codpop'))codPopup()}
@@ -422,7 +427,8 @@ function authPage(){
 
 function shop(){
   if(done)return h('div',{class:'box'},h('h2',{},'Thank you, '+(done.name||C.name)+'!'),h('p',{},'Your list ('+done.items.length+' styles) has been '+(done.edited?'updated':'sent')+'. Request ID: '+done.id+(done.addr?'. Your order is confirmed. Payment: Cash on Delivery.':'. We will keep everything ready for you at the shop.')),h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{done=null;panel=true;ptab='orders';render()}},'View your orders'),h('button',{class:'btn o',onclick:()=>{done=null;render()}},'Pick more styles')));
-  const list=S.products.filter(p=>(cat==='All'||p.cat===cat)&&(size==='All'||p.sizes.includes(size))&&(!q||(p.code+' '+p.name).toLowerCase().includes(q.toLowerCase())));
+  {const cs0=cats().filter(c=>S.products.some(p=>p.cat===c));if(cs0.length&&!cs0.includes(cat))cat=cs0.includes('Shirts')?'Shirts':cs0[0]}
+  const list=S.products.filter(p=>(q||cat==='All'||p.cat===cat)&&(size==='All'||p.sizes.includes(size))&&(!q||(p.code+' '+p.name).toLowerCase().includes(q.toLowerCase())));
   const ord=Object.values(S.catSizes).flat();const allSizes=[...new Set(S.products.filter(p=>cat==='All'||p.cat===cat).flatMap(p=>p.sizes))].sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
   const inB=(id,s)=>basket.some(b=>b.pid===id&&b.size===s);
   return h('div',{},
@@ -430,7 +436,7 @@ function shop(){
     editing?h('p',{class:'note'},'Editing request '+editing+': remove or add styles, then tap Review & send to update.'):'',
     h('p',{class:'mu'},(C?'Hi '+C.name+' ('+C.id+') · ':'')+'tap a style to choose size',C?[' · ',h('a',{href:'#',style:'color:inherit;text-decoration:underline',onclick:e=>{e.preventDefault();basket=[];lastB='[]';C=null;signOut(auth)}},'Not you? Log out')]:''),
     h('input',{id:'sq',placeholder:'Search model code or name',value:q,oninput:e=>{q=e.target.value;render();const x=document.getElementById('sq');x.focus();x.setSelectionRange(q.length,q.length)}}),
-    h('div',{class:'chips'},['All',...cats().filter(c=>S.products.some(p=>p.cat===c))].map(c=>h('button',{class:'chip'+(c===cat?' on':''),onclick:()=>{cat=c;size='All';render()}},c))),
+    h('div',{class:'chips'},[...cats().filter(c=>S.products.some(p=>p.cat===c))].map(c=>h('button',{class:'chip'+(c===cat?' on':''),onclick:()=>{cat=c;size='All';render()}},c))),
     h('div',{class:'chips'},['All',...allSizes].map(s=>h('button',{class:'chip'+(s===size?' on':''),onclick:()=>{size=s;render()}},s==='All'?'All sizes':s))),
     list.length?h('div',{class:'grid'},list.map(p=>h('div',{class:'card',style:'cursor:pointer',onclick:()=>openProduct(p)},cardPh(p),h('div',{class:'ci'},h('b',{},p.name),h('small',{},p.code+(S.cfg.showPrice&&unitPrice(p)?' · ₹'+unitPrice(p):'')),inCartTag(p))))):h('p',{class:'mu'},'No styles here yet.'),
     (S.cfg.phone||S.cfg.addr||S.cfg.timing)?h('div',{class:'box'},h('b',{},'Visit us'),S.cfg.addr?h('div',{class:'mu'},S.cfg.addr):'',S.cfg.timing?h('div',{class:'mu'},S.cfg.timing):'',S.cfg.phone?h('div',{class:'mu'},'Call: '+S.cfg.phone):''):'',
@@ -1307,6 +1313,7 @@ function catsView(){
     Object.keys(S.catSizes).map(c=>{const t=h('input',{value:S.catSizes[c].join(', ')});return h('div',{class:'box'},h('b',{},c),h('label',{},'Sizes'),t,chartsEditor(c),pricesEditor(c),h('div',{class:'row'},h('button',{class:'btn s',onclick:()=>{const l=parseSizes(t.value);if(!l.length){alert('Add at least one size');return}S.catSizes[c]=l;save();render()}},'Save sizes'),h('button',{class:'btn o s',onclick:()=>{if(S.products.some(p=>p.cat===c)){alert('Delete its products first');return}if(confirm('Delete category '+c+'?')){delete S.catSizes[c];if(S.catCharts)delete S.catCharts[c];if(S.catPrices)delete S.catPrices[c];if(S.catMeasures)delete S.catMeasures[c];if(S.catChart)delete S.catChart[c];save();render()}}},'Delete category')))}),
     h('div',{class:'box'},h('h3',{},'Add category'),h('label',{},'Name'),nn,h('label',{},'Sizes'),ns,h('label',{},'Offer prices (optional): price for 1 piece, 2 pieces, 3 pieces... separated by commas'),np,h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{const n=nn.value.trim(),l=parseSizes(ns.value);if(!n||!l.length){alert('Enter a name and sizes');return}S.catSizes[n]=l;const pl=np.value.split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>0);if(pl.length){S.catPrices=S.catPrices||{};S.catPrices[n]=pl}save();render()}},'Add category'))));
 }
+let pcat=null,pedit=null,pdel=null;
 function prods(){
   const code=h('input',{placeholder:'e.g. SH-003'}),nm=h('input',{placeholder:'Model name'}),ct=h('input',{placeholder:'Category',list:'cl'}),dl=h('datalist',{id:'cl'},cats().map(c=>h('option',{value:c}))),
     szBox=h('div',{class:'sz'}),stBox=h('div',{}),stk={},picked=new Set(),loc=h('input',{placeholder:'Godown location, e.g. G1-A3'}),pr=h('input',{placeholder:'e.g. 799',inputmode:'numeric'}),file=h('input',{type:'file',accept:'image/*',multiple:'multiple',onchange:()=>{const u=document.getElementById('ust');if(u)u.textContent=file.files.length+' photo(s) selected'}});
@@ -1324,13 +1331,41 @@ function prods(){
       const fs=[...file.files];if(!fs.length){mk([]);return}
       if(upBusy)return;upBusy=true;const u=document.getElementById('ust');if(u)u.textContent='Uploading photos… please wait';
       (async()=>{const out=[];for(const f of fs){out.push(await new Promise(res=>procImg(f,async(th,b)=>res(await upPhoto(b,th)))))}upBusy=false;mk(out)})()}},'Save product')));
-  return h('div',{},add,h('div',{class:'grid'},S.products.map(p=>h('div',{class:'card'},ph(p),h('div',{class:'ci'},h('b',{},p.name),h('small',{},p.code+' · '+p.cat+' · '+p.loc),h('div',{class:'mu'},'Stock per size (empty = not tracked, 0 = sold out)'),
+  const editCard=p=>h('div',{class:'card'},ph(p),h('div',{class:'ci'},h('b',{},p.name),h('small',{},p.code+' · '+p.cat+' · '+p.loc),h('div',{class:'mu'},'Stock per size (empty = not tracked, 0 = sold out)'),
     p.sizes.map(s=>{const cur=()=>p.stock&&p.stock[s]!==undefined?p.stock[s]:((p.out||[]).includes(s)?0:'');
       const set=v=>{p.stock=p.stock||{};if(v===''||v==null){delete p.stock[s]}else{p.stock[s]=Math.max(0,parseInt(v,10)||0)}p.out=(p.out||[]).filter(x=>x!==s);save();render()};
       const inp=h('input',{type:'number',min:'0',inputmode:'numeric',value:String(cur()),style:'width:72px;text-align:center',onchange:e=>set(e.target.value)});
       return h('div',{class:'row',style:'margin:4px 0'},h('b',{style:'width:36px'},s),h('button',{class:'btn o s',onclick:()=>set(Math.max(0,(Number(cur())||0)-1))},'\u2212'),inp,h('button',{class:'btn o s',onclick:()=>set((Number(cur())||0)+1)},'+'),isOut(p,s)?h('span',{class:'mu'},'sold out'):'')}),prodChart(p),h('input',{value:p.price||'',placeholder:'Price ₹',inputmode:'numeric',style:'margin-top:8px',onchange:e=>{p.price=e.target.value.trim();save()}}),
     photosOf(p).length?h('div',{class:'th'},photosOf(p).map((x,i)=>h('div',{},h('div',Object.assign({class:'ph'},img({img:x.t}))),h('button',{class:'btn o s',onclick:()=>{const c=photosOf(p).slice();c.splice(i,1);p.imgs=c;p.img=c[0]?c[0].t:'';p.hi=c[0]?c[0].hi:'';save();render()}},'✕')))):'',
-    h('button',{class:'btn o s',onclick:()=>{const fi=h('input',{type:'file',accept:'image/*',multiple:'multiple'});fi.onchange=async()=>{const fs=[...fi.files];if(!fs.length)return;const cur=photosOf(p).slice();for(const f of fs){cur.push(await new Promise(res=>procImg(f,async(th,b)=>res(await upPhoto(b,th)))))}p.imgs=cur;p.img=cur[0].t;p.hi=cur[0].hi;save();render()};fi.click()}},'Add photos'),' ',h('button',{class:'btn o s',onclick:()=>{if(confirm('Delete '+p.code+'?')){S.products=S.products.filter(x=>x.id!==p.id);save();render()}}},'Delete'))))));
+    h('button',{class:'btn o s',onclick:()=>{const fi=h('input',{type:'file',accept:'image/*',multiple:'multiple'});fi.onchange=async()=>{const fs=[...fi.files];if(!fs.length)return;const cur=photosOf(p).slice();for(const f of fs){cur.push(await new Promise(res=>procImg(f,async(th,b)=>res(await upPhoto(b,th)))))}p.imgs=cur;p.img=cur[0].t;p.hi=cur[0].hi;save();render()};fi.click()}},'Add photos'),' ',h('div',{style:'margin-top:12px'},h('button',{class:'btn',onclick:()=>{pedit=null;render();window.scrollTo(0,0)}},'Done'))));
+  const cl=cats().filter(c=>S.products.some(p=>p.cat===c));
+  if(!pcat||!cl.includes(pcat))pcat=cl.includes('Shirts')?'Shirts':(cl[0]||null);
+  if(pedit){const ep=S.products.find(x=>x.id===pedit);if(ep)return h('div',{},h('div',{class:'row',style:'margin:6px 0'},h('button',{class:'btn o s',onclick:()=>{pedit=null;render();window.scrollTo(0,0)}},'\u2039  Back to products')),editCard(ep));pedit=null}
+  const list=S.products.filter(p=>p.cat===pcat);
+  const mv=(p,d)=>{const L=S.products.filter(x=>x.cat===p.cat),i=L.indexOf(p),j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];L.forEach((x,k)=>{x.ord=k});S.products.sort(ordCmp);save();render()};
+  const dp=pdel&&S.products.find(x=>x.id===pdel);
+  const modal=dp?h('div',{style:'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px',onclick:e=>{if(e.target===e.currentTarget){pdel=null;render()}}},
+    h('div',{style:'background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:20px;padding:20px;max-width:340px;width:100%'},
+      h('h3',{style:'margin:0 0 8px;text-align:center'},'Delete this product?'),
+      h('p',{class:'mu',style:'text-align:center'},'Are you sure you want to delete '+dp.name+' ('+dp.code+')? It will be removed from the website.'),
+      h('div',{class:'row',style:'margin-top:14px'},
+        h('button',{class:'btn o',style:'flex:1',onclick:()=>{pdel=null;render()}},'No'),
+        h('button',{class:'btn',style:'flex:1;background:#c8392f;border-color:#c8392f;color:#fff',onclick:()=>{S.products=S.products.filter(x=>x.id!==dp.id);pdel=null;save();render()}},'Yes, delete')))):'';
+  return h('div',{},add,h('h3',{style:'margin-top:18px'},'Products'),
+    h('div',{class:'chips'},cl.map(c=>h('button',{class:'chip'+(c===pcat?' on':''),onclick:()=>{pcat=c;render()}},c))),
+    h('p',{class:'mu',style:'font-size:13px'},'Use \u2191 \u2193 to arrange. Customers see the same order.'),
+    list.map(p=>h('div',{class:'card',style:'display:flex;gap:12px;align-items:flex-start;margin:10px 0;padding:10px'},
+      h('div',{style:'width:84px;flex:none'},ph(p)),
+      h('div',{style:'flex:1;min-width:0'},
+        h('b',{},p.name),
+        h('div',{class:'mu',style:'font-size:13px'},p.code+(unitPrice(p)?' \u00b7 \u20b9'+unitPrice(p):'')),
+        h('div',{class:'mu',style:'font-size:13px'},'Sizes: '+p.sizes.join(' ')),
+        h('div',{class:'row',style:'margin-top:8px;flex-wrap:wrap'},
+          h('button',{class:'btn o s','aria-label':'Move up',onclick:()=>mv(p,-1)},'\u2191'),
+          h('button',{class:'btn o s','aria-label':'Move down',onclick:()=>mv(p,1)},'\u2193'),
+          h('button',{class:'btn o s',onclick:()=>{pedit=p.id;render();window.scrollTo(0,0)}},'Edit'),
+          h('button',{class:'btn o s',style:'color:#ff6b6b',onclick:()=>{pdel=p.id;render()}},'Delete'))))),
+    modal);
 }
 /* ===== Shop billing + price labels (added) ===== */
 const bzRs=n=>'\u20b9'+Number(n||0).toLocaleString('en-IN');
