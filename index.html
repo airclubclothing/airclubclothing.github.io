@@ -50,7 +50,7 @@ input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10
 .two{display:flex;gap:10px}.pick{flex:1;text-align:left;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:14px;color:var(--tx);cursor:pointer;font:inherit}.pick b{font-size:17px}
 .msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
 
-.ofs{margin:14px 0}
+.ofs{margin:6px 0 4px}
 .ofsh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .ofsh b{font-size:16px;letter-spacing:.05em}
 .oflv{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--pr);letter-spacing:.08em}
@@ -131,15 +131,15 @@ textarea{font:inherit;color:inherit;width:100%;padding:10px;margin-top:6px;borde
 .ofms{font-size:11px;font-weight:700;color:#0f6e56;margin-top:2px}
 .ofmg{background:#3db89d;color:#04342c;border:0;border-radius:10px;padding:6px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;margin-top:6px}
 .ofchv{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:26px;font-style:normal;color:#888780;line-height:1}
-.ofhint{text-align:center;font-size:12px;color:var(--mu,#b4b2a9);margin-top:8px}
+.ofhint{text-align:center;font-size:12px;color:var(--mu,#b4b2a9);margin-top:6px}
 .ofpr2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .ofpc{background:#fff;color:#000;border:1px solid #e4dfd6;border-radius:16px;padding:11px 8px;text-align:center;position:relative;cursor:pointer;overflow:hidden}
 .ofpcl{font-size:10px;font-weight:700;letter-spacing:.12em;color:#5f5e5a;text-transform:uppercase}
 .ofpcb{font-size:13px;margin-top:4px;color:#1c1b19}
 .ofpcp{font-size:24px;font-weight:800;color:#0f6e56;line-height:1.2}
 .ofpcs{font-size:11px;font-weight:600;color:#5f5e5a;margin-top:2px}
-.ofnv{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-.ofar{background:none;border:0;color:var(--mu,#b4b2a9);font-size:18px;padding:2px 8px;cursor:pointer}
+.ofnv{display:flex;align-items:center;justify-content:space-between;margin-top:0}
+.ofar{background:none;border:0;color:var(--mu,#b4b2a9);font-size:18px;line-height:1;padding:0 8px;cursor:pointer}
 .ofdr{display:flex;gap:6px;align-items:center}
 .ofd2{display:block;width:6px;height:6px;border-radius:3px;background:var(--bd,#5f5e5a)}.ofd2.on{width:18px;background:#3db89d}
 .pp{position:fixed;inset:0;z-index:15;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -434,7 +434,7 @@ function shop(){
   return h('div',{},
     offersSection(),
     editing?h('p',{class:'note'},'Editing request '+editing+': remove or add styles, then tap Review & send to update.'):'',
-    h('p',{class:'mu'},(C?'Hi '+C.name+' ('+C.id+') · ':'')+'tap a style to choose size',C?[' · ',h('a',{href:'#',style:'color:inherit;text-decoration:underline',onclick:e=>{e.preventDefault();basket=[];lastB='[]';C=null;signOut(auth)}},'Not you? Log out')]:''),
+    h('p',{class:'mu',style:'margin:6px 0 10px'},(C?'Hi '+C.name+' ('+C.id+') · ':'')+'tap a style to choose size',C?[' · ',h('a',{href:'#',style:'color:inherit;text-decoration:underline',onclick:e=>{e.preventDefault();basket=[];lastB='[]';C=null;signOut(auth)}},'Not you? Log out')]:''),
     h('input',{id:'sq',placeholder:'Search model code or name',value:q,oninput:e=>{q=e.target.value;render();const x=document.getElementById('sq');x.focus();x.setSelectionRange(q.length,q.length)}}),
     h('div',{class:'chips'},[...cats().filter(c=>S.products.some(p=>p.cat===c))].map(c=>h('button',{class:'chip'+(c===cat?' on':''),onclick:()=>{cat=c;size='All';render()}},c))),
     h('div',{class:'chips'},['All',...allSizes].map(s=>h('button',{class:'chip'+(s===size?' on':''),onclick:()=>{size=s;render()}},s==='All'?'All sizes':s))),
@@ -682,8 +682,7 @@ function offersSection(){
     next.style.visibility=i>=P-1?'hidden':'visible';
   },{passive:true});
   const w=h('div',{class:'ofs'},
-    h('div',{class:'ofsh'},h('b',{},S.cfg.offerTitle||'Offers')),
-    sw,nav);
+        sw,nav);
   setTimeout(ofCountdown,0);
   return w;
 }
