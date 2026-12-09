@@ -460,7 +460,7 @@ function mine(){
   const fmt=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+', '+new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
   const basketBox=h('div',{class:'box'},h('b',{},(editing?'Order being edited':'Not sent yet')+' ('+bc()+')'),
     basket.length?basket.map((b,i)=>{const p=S.products.find(x=>x.id===b.pid)||{code:'?',name:'Removed model'};return h('div',{class:'row'},h('div',{style:'width:44px'},ph(p)),h('div',{style:'flex:1'},h('b',{},p.name||p.code),h('div',{class:'mu'},p.code+' \u00b7 Size '+b.size),h('div',{class:'mu',style:'font-size:12px'},measText(p,b.size))),qtyCtl(b,render),h('button',{class:'btn o s',onclick:()=>{basket.splice(i,1);render()}},'Remove'))}):h('p',{class:'mu'},'Nothing selected. Go back to the shop and tap sizes to add styles.'),
-    basket.length?priceBox(bl()):'',basket.length||editing?h('div',{class:'row'},editing?h('button',{class:'btn o s',onclick:()=>{editing=null;basket=[];render()}},'Cancel edit'):'',h('button',{class:'btn s',onclick:()=>{if(editing)send();else{rv='pick';review()}}},editing?'Update order':'Send to shop')):'');
+    basket.length?priceBox(bl()):'',basket.length||editing?h('div',{class:'row'},editing?h('button',{class:'btn o s',onclick:()=>{editing=null;basket=[];render()}},'Cancel edit'):'',h('button',{class:'btn s',onclick:()=>{if(editing)send();else{rv='pick';review()}}},editing?'Update order':'Place order')):'');
   const orders=my.length?my.map(r=>{const can=!editing&&(r.status==='New'||r.status==='Packing');return h('div',{class:'box'},
     h('div',{class:'row',style:'justify-content:space-between'},h('b',{},'Order '+r.id+(r.edited?' \u00b7 edited':'')),h('span',{class:'st'},(r.status==='Collected'&&r.shipped?'Delivered':(STL[r.status]||r.status)))),
     h('div',{class:'mu'},fmt(r.time)+(r.edited?' \u00b7 updated '+fmt(r.edited):'')),
@@ -906,14 +906,14 @@ function review(){
         h('h3',{style:'margin:16px 0 4px'},'Check your name and number'),h('p',{class:'mu',style:'margin:0 0 6px'},'We will keep your styles ready for this name and number.'),
         bx('Name',cn,0,1),bx('Mobile number',shw(cp),1),
         h('b',{style:'display:block;margin-top:14px'},'Are these correct?'),
-        h('div',{class:'row',style:'flex-wrap:wrap'},h('button',{class:'btn o',onclick:()=>{rv='pick';review()}},'Back'),h('button',{class:'btn o',onclick:()=>{shopStep='edit';review()}},'No, change'),h('button',{class:'btn',onclick:()=>{send()}},'Yes, send to shop'))];
+        h('div',{class:'row',style:'flex-wrap:wrap'},h('button',{class:'btn o',onclick:()=>{rv='pick';review()}},'Back'),h('button',{class:'btn o',onclick:()=>{shopStep='edit';review()}},'No, change'),h('button',{class:'btn',onclick:()=>{send()}},'Yes, place order'))];
     }
   }else if(view==='shop'){
     body=[h('h3',{style:'margin:16px 0 0'},editing?'Edit your order':'Shop customer'),
       C?'':[h('label',{},'Your name'),nm,h('label',{},'Mobile number'),pn],
       noteBox(),
       C?'':h('p',{class:'mu',style:'font-size:12px'},'Used only to prepare your selection at the shop. Next time, enter the same number to see your orders.'),
-      h('div',{class:'row'},h('button',{class:'btn o',onclick:()=>{if(editing)render();else{rv='pick';review()}}},'Back'),h('button',{class:'btn',onclick:async()=>{if(!C){if(!nm.value.trim()||pn.value.replace(/\D/g,'').length<8){alert('Please enter your name and a valid mobile number');return}try{await identify(nm.value.trim(),pn.value,true)}catch(e){alert(e.message||e.code);return}}send()}},editing?'Update order':'Send to shop'))];
+      h('div',{class:'row'},h('button',{class:'btn o',onclick:()=>{if(editing)render();else{rv='pick';review()}}},'Back'),h('button',{class:'btn',onclick:async()=>{if(!C){if(!nm.value.trim()||pn.value.replace(/\D/g,'').length<8){alert('Please enter your name and a valid mobile number');return}try{await identify(nm.value.trim(),pn.value,true)}catch(e){alert(e.message||e.code);return}}send()}},editing?'Update order':'Place order'))];
   }else if(view==='addr'){
     body=addrBody();
   }else{
