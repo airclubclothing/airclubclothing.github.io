@@ -1312,7 +1312,7 @@ function catsView(){
     Object.keys(S.catSizes).map(c=>{const t=h('input',{value:S.catSizes[c].join(', ')});return h('div',{class:'box'},h('b',{},c),h('label',{},'Sizes'),t,chartsEditor(c),pricesEditor(c),h('div',{class:'row'},h('button',{class:'btn s',onclick:()=>{const l=parseSizes(t.value);if(!l.length){alert('Add at least one size');return}S.catSizes[c]=l;save();render()}},'Save sizes'),h('button',{class:'btn o s',onclick:()=>{if(S.products.some(p=>p.cat===c)){alert('Delete its products first');return}if(confirm('Delete category '+c+'?')){delete S.catSizes[c];if(S.catCharts)delete S.catCharts[c];if(S.catPrices)delete S.catPrices[c];if(S.catMeasures)delete S.catMeasures[c];if(S.catChart)delete S.catChart[c];save();render()}}},'Delete category')))}),
     h('div',{class:'box'},h('h3',{},'Add category'),h('label',{},'Name'),nn,h('label',{},'Sizes'),ns,h('label',{},'Offer prices (optional): price for 1 piece, 2 pieces, 3 pieces... separated by commas'),np,h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{const n=nn.value.trim(),l=parseSizes(ns.value);if(!n||!l.length){alert('Enter a name and sizes');return}S.catSizes[n]=l;const pl=np.value.split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>0);if(pl.length){S.catPrices=S.catPrices||{};S.catPrices[n]=pl}save();render()}},'Add category'))));
 }
-let pcat=null,pedit=null,pdel=null;
+let pcat=null,pedit=null,pdel=null,pnEd=null;
 /* ===== Model code prefixes (auto code) ===== */
 const codePend={};
 function codeParts(c){const m=String(c||'').trim().match(/^(.*\S)\s*-\s*(\d+)$/);return m?{p:m[1].toUpperCase(),n:parseInt(m[2],10)}:null}
@@ -1345,7 +1345,14 @@ function prods(){
       const fs=[...file.files];if(!fs.length){mk([]);return}
       if(upBusy)return;upBusy=true;const u=document.getElementById('ust');if(u)u.textContent='Uploading photos… please wait';
       (async()=>{const out=[];for(const f of fs){out.push(await new Promise(res=>procImg(f,async(th,b)=>res(await upPhoto(b,th)))))}upBusy=false;mk(out)})()}},'Save product')));
-  const editCard=p=>h('div',{class:'card'},ph(p),h('div',{class:'ci'},h('b',{},p.name),h('small',{},p.code+' · '+p.cat+' · '+p.loc),h('div',{class:'mu'},'Stock per size (empty = not tracked, 0 = sold out)'),
+  const nameEd=p=>{
+    if(pnEd!==p.id)return h('div',{style:'display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--ac);border-radius:8px;padding:6px 10px;cursor:pointer;margin-bottom:4px',onclick:()=>{pnEd=p.id;render()}},h('b',{style:'display:inline;font-size:16px'},p.name),h('span',{style:'color:var(--ac);font-size:12px;white-space:nowrap'},'\u270e Tap to rename'));
+    const ni=h('input',{value:p.name||'',placeholder:'Product name',maxlength:'80',style:'border-color:var(--ac)'});
+    const sv=()=>{const v=ni.value.trim();if(!v){alert('Name cannot be empty');return}p.name=v;pnEd=null;save();render()};
+    ni.onkeydown=e=>{if(e.key==='Enter')sv();else if(e.key==='Escape'){pnEd=null;render()}};
+    setTimeout(()=>{try{ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}catch(e){}},30);
+    return h('div',{style:'margin-bottom:6px'},ni,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn s',style:'flex:1',onclick:sv},'Save name'),h('button',{class:'btn o s',style:'flex:1',onclick:()=>{pnEd=null;render()}},'Cancel')))};
+  const editCard=p=>h('div',{class:'card'},ph(p),h('div',{class:'ci'},nameEd(p),h('small',{},p.code+' · '+p.cat+' · '+p.loc),h('div',{class:'mu'},'Stock per size (empty = not tracked, 0 = sold out)'),
     p.sizes.map(s=>{const cur=()=>p.stock&&p.stock[s]!==undefined?p.stock[s]:((p.out||[]).includes(s)?0:'');
       const set=v=>{p.stock=p.stock||{};if(v===''||v==null){delete p.stock[s]}else{p.stock[s]=Math.max(0,parseInt(v,10)||0)}p.out=(p.out||[]).filter(x=>x!==s);save();render()};
       const inp=h('input',{type:'number',min:'0',inputmode:'numeric',value:String(cur()),style:'width:72px;text-align:center',onchange:e=>set(e.target.value)});
@@ -1354,7 +1361,7 @@ function prods(){
     h('button',{class:'btn o s',onclick:()=>{const fi=h('input',{type:'file',accept:'image/*',multiple:'multiple'});fi.onchange=async()=>{const fs=[...fi.files];if(!fs.length)return;const cur=photosOf(p).slice();for(const f of fs){cur.push(await new Promise(res=>procImg(f,async(th,b)=>res(await upPhoto(b,th)))))}p.imgs=cur;p.img=cur[0].t;p.hi=cur[0].hi;save();render()};fi.click()}},'Add photos'),' ',h('div',{style:'margin-top:12px'},h('button',{class:'btn',onclick:()=>{pedit=null;render();window.scrollTo(0,0)}},'Done'))));
   const cl=cats().filter(c=>S.products.some(p=>p.cat===c));
   if(!pcat||!cl.includes(pcat))pcat=cl.includes('Shirts')?'Shirts':(cl[0]||null);
-  if(pedit){const ep=S.products.find(x=>x.id===pedit);if(ep)return h('div',{},h('div',{class:'row',style:'margin:6px 0'},h('button',{class:'btn o s',onclick:()=>{pedit=null;render();window.scrollTo(0,0)}},'\u2039  Back to products')),editCard(ep));pedit=null}
+  if(pedit){const ep=S.products.find(x=>x.id===pedit);if(ep)return h('div',{},h('div',{class:'row',style:'margin:6px 0'},h('button',{class:'btn o s',onclick:()=>{pedit=null;pnEd=null;render();window.scrollTo(0,0)}},'\u2039  Back to products')),editCard(ep));pedit=null}
   const list=S.products.filter(p=>p.cat===pcat);
   const mv=(p,d)=>{const L=S.products.filter(x=>x.cat===p.cat),i=L.indexOf(p),j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];L.forEach((x,k)=>{x.ord=k});S.products.sort(ordCmp);save();render()};
   const dp=pdel&&S.products.find(x=>x.id===pdel);
