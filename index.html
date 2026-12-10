@@ -931,7 +931,7 @@ function review(){
 function staff(){
   if(!staffOK){const em=h('input',{type:'email',placeholder:'Staff email'}),pw=h('input',{type:'password',placeholder:'Password'});
     return h('div',{class:'box'},h('h2',{},'Staff login'),h('label',{},'Email'),em,h('label',{},'Password'),pw,h('div',{class:'row'},h('button',{class:'btn',onclick:async()=>{try{await signInWithEmailAndPassword(auth,em.value.trim(),pw.value)}catch(e){alert('Login failed: '+e.code)}}},'Open')))}
-  return h('div',{},h('div',{class:'chips'},h('button',{class:'chip'+(tab==='bil'?' on':''),onclick:()=>{tab='bil';render()}},'Billing'),h('button',{class:'chip'+(tab==='plb'?' on':''),onclick:()=>{tab='plb';render()}},'Price labels'),h('button',{class:'chip'+(tab==='sales'?' on':''),onclick:()=>{tab='sales';render()}},'Sales ('+S.requests.filter(r=>r.status==='New').length+' new)'),h('button',{class:'chip'+(tab==='scn'?' on':''),onclick:()=>{tab='scn';render()}},'Scanner'),h('button',{class:'chip'+(tab==='prod'?' on':''),onclick:()=>{tab='prod';render()}},'Products'),h('button',{class:'chip'+(tab==='cat'?' on':''),onclick:()=>{tab='cat';render()}},'Categories & sizes'),h('button',{class:'chip'+(tab==='off'?' on':''),onclick:()=>{tab='off';render()}},'Offers'),h('button',{class:'chip'+(tab==='cmb'?' on':''),onclick:()=>{tab='cmb';render()}},'Combo'),h('button',{class:'chip'+(tab==='del'?' on':''),onclick:()=>{tab='del';render()}},'Delivery'),h('button',{class:'chip'+(tab==='set'?' on':''),onclick:()=>{tab='set';render()}},'Settings'),h('button',{class:'chip'+(tab==='cus'?' on':''),onclick:()=>{tab='cus';render()}},'Customers'),h('button',{class:'chip'+(tab==='adr'?' on':''),onclick:()=>{tab='adr';render()}},'Addresses ('+AD.filter(a=>!a.printed).length+')'),h('button',{class:'chip',onclick:()=>signOut(auth)},'Sign out')),tab==='cmb'?comboView():tab==='bil'?bzView():tab==='plb'?plbView():tab==='sales'?salesView():tab==='scn'?scanView():tab==='cat'?catsView():tab==='off'?offersView():tab==='del'?deliveryView():tab==='set'?setView():tab==='cus'?cusView():tab==='adr'?addrView():prods());
+  return h('div',{},h('div',{class:'chips'},h('button',{class:'chip'+(tab==='bil'?' on':''),onclick:()=>{tab='bil';render()}},'Billing'),h('button',{class:'chip'+(tab==='plb'?' on':''),onclick:()=>{tab='plb';render()}},'Price labels'),h('button',{class:'chip'+(tab==='sales'?' on':''),onclick:()=>{tab='sales';render()}},'Sales ('+S.requests.filter(r=>r.status==='New').length+' new)'),h('button',{class:'chip'+(tab==='rep'?' on':''),onclick:()=>{tab='rep';RP.bills=null;RP.ld=false;render()}},'Report'),h('button',{class:'chip'+(tab==='rep'?' on':''),onclick:()=>{tab='rep';render()}},'Sales report'),h('button',{class:'chip'+(tab==='scn'?' on':''),onclick:()=>{tab='scn';render()}},'Scanner'),h('button',{class:'chip'+(tab==='prod'?' on':''),onclick:()=>{tab='prod';render()}},'Products'),h('button',{class:'chip'+(tab==='cat'?' on':''),onclick:()=>{tab='cat';render()}},'Categories & sizes'),h('button',{class:'chip'+(tab==='off'?' on':''),onclick:()=>{tab='off';render()}},'Offers'),h('button',{class:'chip'+(tab==='cmb'?' on':''),onclick:()=>{tab='cmb';render()}},'Combo'),h('button',{class:'chip'+(tab==='del'?' on':''),onclick:()=>{tab='del';render()}},'Delivery'),h('button',{class:'chip'+(tab==='set'?' on':''),onclick:()=>{tab='set';render()}},'Settings'),h('button',{class:'chip'+(tab==='cus'?' on':''),onclick:()=>{tab='cus';render()}},'Customers'),h('button',{class:'chip'+(tab==='adr'?' on':''),onclick:()=>{tab='adr';render()}},'Addresses ('+AD.filter(a=>!a.printed).length+')'),h('button',{class:'chip',onclick:()=>signOut(auth)},'Sign out')),tab==='rep'?repView():tab==='cmb'?comboView():tab==='bil'?bzView():tab==='plb'?plbView():tab==='sales'?salesView():tab==='scn'?scanView():tab==='cat'?catsView():tab==='off'?offersView():tab==='del'?deliveryView():tab==='set'?setView():tab==='cus'?cusView():tab==='adr'?addrView():prods());
 }
 function wa(r){const n=r.phone.length===10?'91'+r.phone:r.phone,t=r.status==='Delivering'?'Hi '+r.name+', your order ('+r.id+') from AIRCLUB CLOTHING is out for delivery.'+(r.track?' Delivery info: '+r.track+'.':''):'Hi '+r.name+', your selected styles ('+r.id+') are '+(r.status==='Ready at shop'?'ready':'being kept ready')+' at AIRCLUB CLOTHING'+(S.cfg.addr?', '+S.cfg.addr:'')+'. '+(S.cfg.timing?'Timing: '+S.cfg.timing+'. ':'')+'Please visit us.';return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)}
 function orderMsgUrl(r){
@@ -1583,6 +1583,69 @@ function plbView(){
     h('div',{class:'mu',style:'margin:8px 0'},'Share the A4 PDF to the print shop (WhatsApp, Drive, etc.) (sticker paper, print at 100% / actual size, no fit-to-page). Cut on the dashed lines and stick on each product. The preview below shows page 1.'),
     h('button',{class:'btn',style:'width:100%',onclick:()=>plPdf('share')},'Share PDF')),pv);
 }
+/* ===== Sales report (Staff > Report) ===== */
+let RP={k:'week',from:'',to:'',bills:null,ld:false,open:{}};
+const rpRs=n=>'\u20b9'+Math.round(Number(n)||0).toLocaleString('en-IN');
+function rpRange(k){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=n.getDate();let a=new Date(y,m,d),b=new Date(y,m,d);
+  if(k==='yest'){a=b=new Date(y,m,d-1)}
+  else if(k==='week'){a=new Date(y,m,d-((n.getDay()+6)%7))}
+  else if(k==='month'){a=new Date(y,m,1)}
+  else if(k==='last'){a=new Date(y,m-1,1);b=new Date(y,m,0)}
+  return [ymd(a),ymd(b)]}
+async function rpLoad(){
+  RP.ld=true;
+  try{const q=await getDocs(collection(db,'bills'));RP.bills=q.docs.map(d=>d.data())}
+  catch(e){RP.bills=[];alert('Could not load shop bills: '+(e.code||e.message))}
+  RP.ld=false;render();
+}
+function rpData(){
+  const f=RP.from,t=RP.to,inR=ms=>{const d=ymd(new Date(ms||0));return d>=f&&d<=t};
+  const mk=()=>({cats:{},days:{},n:0,sale:0,del:0}),on=mk(),off=mk();
+  const add=(o,ms,items,sale,del)=>{
+    const d=ymd(new Date(ms)),D=o.days[d]||(o.days[d]={n:0,sale:0,del:0,it:{}});
+    items.forEach(i=>{const q=Number(i.q)||1,c=i.cat||'Other',k=(i.code||'')+'|'+(i.name||''),x=D.it[k]||(D.it[k]={code:i.code||'',name:i.name||'Item',q:0});
+      o.cats[c]=(o.cats[c]||0)+q;o.n+=q;D.n+=q;x.q+=q});
+    o.sale+=sale;o.del+=del;D.sale+=sale;D.del+=del};
+  S.requests.forEach(r=>{if(!r.addr||r.status==='Cancelled'||!inR(r.time))return;
+    const b=r.bill||{},del=Number(b.delivery)||0,fin=Number(b.final)||0,sale=b.total!=null?(Number(b.total)||0):Math.max(0,fin-del);
+    add(on,r.time,r.items||[],sale,del)});
+  (RP.bills||[]).forEach(b=>{if(!inR(b.time))return;
+    const items=(b.items||[]).map(i=>{const p=i.code&&S.products.find(x=>String(x.code).toUpperCase()===String(i.code).toUpperCase());return Object.assign({},i,{cat:p?p.cat:''})});
+    add(off,b.time,items,Number(b.total)||0,0)});
+  return{on,off};
+}
+function rpSec(title,icon,o,isOn,key){
+  const ord=[...cats(),'Other'],pos=c=>{const i=ord.indexOf(c);return i<0?998:i},ks=Object.keys(o.cats).sort((a,b)=>pos(a)-pos(b)),ds=Object.keys(o.days).sort().reverse();
+  const mrow=(l,v,b)=>h('div',{class:'row',style:'justify-content:space-between;margin:3px 0'+(b?';border-top:1px solid var(--bd);padding-top:6px;font-weight:700':'')},h('span',{class:b?'':'mu'},l),h('span',{},rpRs(v)));
+  return h('div',{class:'box'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:baseline;margin:0 0 8px'},h('b',{style:'font-size:17px'},icon+' '+title),h('span',{class:'mu'},o.n+' items')),
+    ks.length?h('div',{style:'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px'},ks.map(c=>h('div',{style:'background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px'},h('div',{class:'mu',style:'font-size:12px'},c),h('div',{style:'font-size:22px;font-weight:700'},String(o.cats[c]))))):h('p',{class:'mu'},'No sales in this date range.'),
+    ks.length?h('div',{},mrow('Sales (after discount)',o.sale),isOn?mrow('+ Delivery charge',o.del):'',mrow(isOn?'= Total collected':'Total collected',o.sale+o.del,true)):'',
+    ds.length?h('div',{class:'mu',style:'margin:12px 0 2px'},'Day by day'):'',
+    ds.map(d=>{const D=o.days[d],k=key+d,op=!!RP.open[k],dt=new Date(d+'T00:00:00');
+      return h('div',{style:'border-top:1px solid var(--bd);padding:8px 0;cursor:pointer',onclick:()=>{RP.open[k]=!RP.open[k];render()}},
+        h('div',{class:'row',style:'justify-content:space-between;margin:0'},h('b',{},dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})),h('span',{class:'mu'},D.n+' items '+(op?'\u25be':'\u203a'))),
+        h('div',{class:'mu',style:'font-size:13px;margin-top:2px'},isOn?('Sales '+rpRs(D.sale)+' + Delivery '+rpRs(D.del)+' = '+rpRs(D.sale+D.del)):('Sales '+rpRs(D.sale))),
+        op?h('div',{style:'margin-top:6px'},Object.values(D.it).sort((a,b)=>b.q-a.q).map(x=>h('div',{class:'row',style:'justify-content:space-between;margin:2px 0;font-size:14px'},h('span',{},x.name+(x.code?' '+x.code:'')),h('b',{},'\u00d7 '+x.q)))):'')})
+  );
+}
+function repView(){
+  if(!RP.from){[RP.from,RP.to]=rpRange(RP.k)}
+  if(RP.bills===null&&!RP.ld)rpLoad();
+  const qk=[['today','Today'],['yest','Yesterday'],['week','This week'],['month','This month'],['last','Last month']];
+  const fi=h('input',{type:'date',value:RP.from,max:RP.to||undefined,onchange:e=>{if(!e.target.value)return;RP.from=e.target.value;if(RP.to<RP.from)RP.to=RP.from;RP.k='custom';render()}}),
+    ti=h('input',{type:'date',value:RP.to,onchange:e=>{if(!e.target.value)return;RP.to=e.target.value;if(RP.from>RP.to)RP.from=RP.to;RP.k='custom';render()}});
+  const D=rpData();
+  return h('div',{},
+    h('div',{class:'box'},h('h3',{style:'margin:0 0 4px'},'Sales report'),
+      h('div',{class:'row',style:'align-items:flex-start'},h('div',{style:'flex:1'},h('label',{style:'margin-top:4px'},'From'),fi),h('div',{style:'flex:1'},h('label',{style:'margin-top:4px'},'To'),ti)),
+      h('div',{class:'chips',style:'margin-top:8px;padding-bottom:0'},qk.map(([k,l])=>h('button',{class:'chip'+(RP.k===k?' on':''),onclick:()=>{RP.k=k;[RP.from,RP.to]=rpRange(k);render()}},l))),
+      h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('span',{class:'mu'},'Online orders (not cancelled) and shop bills'),h('button',{class:'btn o s',onclick:()=>{RP.bills=null;RP.ld=false;render()}},'Refresh'))),
+    RP.ld||RP.bills===null?h('p',{class:'mu'},'Loading shop bills\u2026'):'',
+    rpSec('Online sales','\ud83c\udf10',D.on,true,'on'),
+    rpSec('Offline sales','\ud83c\udfea',D.off,false,'off'));
+}
+
 /* ===== Combo offers (Staff > Combo tab) ===== */
 let CMB={q:{},price:'',name:'',id:null,del:null,err:''};
 const cmbName=q=>Object.keys(q).filter(k=>q[k]>0).map(k=>q[k]+' '+k).join(' + ');
