@@ -225,7 +225,7 @@ const root=document.getElementById('app');
 const ordCmp=(a,b)=>((a.ord??1e9)-(b.ord??1e9))||(a.id<b.id?-1:1);
 const cats=()=>[...new Set([...Object.keys(S.catSizes),...S.products.map(p=>p.cat)])];
 const img=p=>p&&p.img?{style:'background-image:url('+p.img+')'}:{};
-function cardPh(p){const e=ph(p);e.style.cursor='pointer';e.onclick=ev=>{ev.stopPropagation();openProduct(p)};return e}
+function cardPh(p){const e=ph(p);const ob=e.querySelector('.bd');if(ob)ob.remove();const gn=grpOf(p).length;if(gn>1)e.append(h('span',{class:'bd'},gn+' colours'));e.style.cursor='pointer';e.onclick=ev=>{ev.stopPropagation();openProduct(p)};return e}
 function inCartTag(p){const gi=grpOf(p).map(x=>x.id),z=basket.filter(b=>gi.includes(b.pid)).map(b=>b.size+((b.q||1)>1?'\u00d7'+b.q:''));return z.length?h('div',{style:'font-size:12px;font-weight:700;color:var(--ac);margin-top:2px'},'\u2713 In cart: '+z.join(', ')):''}
 function shopToast(t){const e=h('div',{style:'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#3c3c38;color:#fff;padding:8px 16px;border-radius:20px;z-index:70;font-weight:700;font-size:14px;white-space:nowrap'},t);document.body.append(e);setTimeout(()=>e.remove(),1700)}
 function openProduct(p){
